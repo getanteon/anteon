@@ -108,7 +108,7 @@ func newScanner(r io.Reader) *bufio.Scanner {
 func (d *Dataset) readText(r io.Reader) ([][]string, error) {
 	var out [][]string
 	sc := newScanner(r)
-	for sc.Scan() && !d.full(len(out)) {
+	for !d.full(len(out)) && sc.Scan() {
 		if line := strings.TrimRight(sc.Text(), "\r"); strings.TrimSpace(line) != "" {
 			out = append(out, []string{line})
 		}
@@ -120,7 +120,7 @@ func (d *Dataset) readJSONL(r io.Reader) ([][]string, error) {
 	var out [][]string
 	sc := newScanner(r)
 	line := 0
-	for sc.Scan() && !d.full(len(out)) {
+	for !d.full(len(out)) && sc.Scan() {
 		line++
 		text := strings.TrimSpace(sc.Text())
 		if text == "" {

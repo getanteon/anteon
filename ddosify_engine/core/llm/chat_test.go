@@ -169,6 +169,35 @@ func TestDatasets(t *testing.T) {
 	}
 }
 
+func TestDatasetLimitSkipsOversizedNextLine(t *testing.T) {
+	cases := []struct {
+		file string
+		row  string
+	}{
+		{"prompts.txt", "first"},
+		{"prompts.jsonl", `{"prompt":"first"}`},
+	}
+	for _, c := range cases {
+		t.Run(c.file, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), c.file)
+			if err := os.WriteFile(path, []byte(c.row+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Truncate(path, int64(len(c.row)+1+maxLineBytes)); err != nil {
+				t.Fatal(err)
+			}
+
+			got, err := (&Dataset{Path: path, Limit: 1}).Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := [][]string{{"first"}}; !reflect.DeepEqual(got, want) {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func TestAggSeparatesTokensAndChunks(t *testing.T) {
 	t0 := time.Now()
 	var a Agg
